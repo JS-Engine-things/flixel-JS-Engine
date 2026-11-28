@@ -93,6 +93,55 @@ class FlxAnimation extends FlxBaseAnimation
 	var _frameTimer:Float = 0;
 
 	/**
+	 * Internal, used to wait the frameDuration at the end of the animation.
+	 */
+	var _frameFinishedEndTimer:Float = 0;
+
+	/**
+	 * Internal, used to avoid first frame being only seen shorter than the next frames.
+	 * @since CodenameCrew's Flixel
+	 */
+	var _playTicks:Null<Float>;
+
+	public var onFinish(get, never):FlxTypedSignal<Void->Void>;
+	public var onFinishEnd(get, never):FlxTypedSignal<Void->Void>;
+	public var onPlay(get, never):FlxTypedSignal<String->Bool->Bool->Int->Void>;
+	public var onLoop(get, never):FlxTypedSignal<Void->Void>;
+
+	var _onFinish:FlxTypedSignal<Void->Void>;
+	var _onFinishEnd:FlxTypedSignal<Void->Void>;
+	var _onPlay:FlxTypedSignal<String->Bool->Bool->Int->Void>;
+	var _onLoop:FlxTypedSignal<Void->Void>;
+
+	inline function get_onFinish():FlxTypedSignal<Void->Void>
+	{
+		if (_onFinish == null)
+			_onFinish = new FlxTypedSignal();
+		return _onFinish;
+	}
+
+	inline function get_onFinishEnd():FlxTypedSignal<Void->Void>
+	{
+		if (_onFinishEnd == null)
+			_onFinishEnd = new FlxTypedSignal();
+		return _onFinishEnd;
+	}
+
+	inline function get_onPlay():FlxTypedSignal<String->Bool->Bool->Int->Void>
+	{
+		if (_onPlay == null)
+			_onPlay = new FlxTypedSignal();
+		return _onPlay;
+	}
+
+	inline function get_onLoop():FlxTypedSignal<Void->Void>
+	{
+		if (_onLoop == null)
+			_onLoop = new FlxTypedSignal();
+		return _onLoop;
+	}
+
+	/**
 	 * @param   name        What this animation should be called (e.g. `"run"`).
 	 * @param   frames      An array of numbers indicating what frames to play in what order (e.g. `[1, 2, 3]`).
 	 * @param   frameRate   The speed in frames per second that the animation should play at (e.g. `40`).
@@ -116,6 +165,14 @@ class FlxAnimation extends FlxBaseAnimation
 	 */
 	override public function destroy():Void
 	{
+		FlxDestroyUtil.destroy(_onFinish);
+		FlxDestroyUtil.destroy(_onFinishEnd);
+		FlxDestroyUtil.destroy(_onPlay);
+		FlxDestroyUtil.destroy(_onLoop);
+		_onFinish = null;
+		_onFinishEnd = null;
+		_onPlay = null;
+		_onLoop = null;
 		frames = null;
 		name = null;
 		super.destroy();
@@ -142,6 +199,7 @@ class FlxAnimation extends FlxBaseAnimation
 
 		reversed = Reversed;
 		paused = false;
+		_playTicks = FlxG.game.ticks;
 		_frameTimer = 0;
 		finished = frameDuration == 0;
 
@@ -158,7 +216,22 @@ class FlxAnimation extends FlxBaseAnimation
 		}
 
 		if (finished)
-			parent.fireFinishCallback(name);
+		{
+			_frameFinishedEndTimer = frameDuration;
+			if (_onFinish != null)
+				_onFinish.dispatch();
+			if (parent != null)
+				parent.fireFinishCallback(name);
+		}
+		else
+		{
+			_frameFinishedEndTimer = 0;
+		}
+
+		if (parent != null)
+			parent.firePlayCallback(name, Force, Reversed, curFrame);
+		if (_onPlay != null)
+			_onPlay.dispatch(name, Force, Reversed, curFrame);
 	}
 
 	public function restart():Void
@@ -201,8 +274,29 @@ class FlxAnimation extends FlxBaseAnimation
 			play(false, reversed);
 	}
 
+	inline function _doFinishedEndCallback():Void
+	{
+		if (parent._onFinishEnd != null)
+			parent._onFinishEnd.dispatch(name);
+		if (_onFinishEnd != null)
+			_onFinishEnd.dispatch();
+	}
+
 	override public function update(elapsed:Float):Void
 	{
+		if (paused || _playTicks == FlxG.game.ticks)
+			return;
+	
+		if (_frameFinishedEndTimer > 0)
+		{
+			_frameFinishedEndTimer -= elapsed * timeScale;
+			if (_frameFinishedEndTimer <= 0)
+			{
+				_frameFinishedEndTimer = 0;
+				_doFinishedEndCallback();
+			}
+		}
+	
 		var curFrameDuration = getCurrentFrameDuration();
 		if (curFrameDuration == 0 || finished || paused)
 			return;
@@ -213,15 +307,23 @@ class FlxAnimation extends FlxBaseAnimation
 			_frameTimer -= curFrameDuration;
 			if (reversed)
 			{
-				if (looped && curFrame == loopPoint)
+				if (looped && curFrame == loopPoint) {
 					curFrame = numFrames - 1;
+					parent.fireLoopCallback(name);
+					if (_onLoop != null)
+						_onLoop.dispatch();
+				}
 				else
 					curFrame--;
 			}
 			else
 			{
-				if (looped && curFrame == numFrames - 1)
+				if (looped && curFrame == numFrames - 1) {
 					curFrame = loopPoint;
+					parent.fireLoopCallback(name);
+					if (_onLoop != null)
+						_onLoop.dispatch();
+				}
 				else
 					curFrame++;
 			}
@@ -275,7 +377,13 @@ class FlxAnimation extends FlxBaseAnimation
 		curIndex = frames[curFrame];
 
 		if (finished)
-			parent?.fireFinishCallback(name);
+		{
+			_frameFinishedEndTimer = frameDuration;
+			if (_onFinish != null)
+				_onFinish.dispatch();
+			if (parent != null)
+				parent.fireFinishCallback(name);
+		}
 
 		return frame;
 	}

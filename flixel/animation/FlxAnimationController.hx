@@ -69,7 +69,7 @@ class FlxAnimationController implements IFlxDestroyable
 	@:deprecated('finishCallback is deprecated, use onFinish.add')
 	public var finishCallback:(name:String) -> Void;
 
-		/**
+	/**
 	 * Dispatches each time the current animation's frame changes
 	 *
 	 * @param   animName     The name of the current animation
@@ -77,17 +77,94 @@ class FlxAnimationController implements IFlxDestroyable
 	 * @param   frameIndex   The current animation's frameIndex in the tile sheet
 	 * @since 5.9.0
 	 */
-	public final onFrameChange = new FlxTypedSignal<(animName:String, frameNumber:Int, frameIndex:Int)->Void>();
+	public var onFrameChange(get, never):FlxTypedSignal<(animName:String, frameNumber:Int, frameIndex:Int)->Void>;
 
+	@:allow(flixel.animation)
+	var _onFrameChange:FlxTypedSignal<(animName:String, frameNumber:Int, frameIndex:Int)->Void>;
+
+	inline function get_onFrameChange():FlxTypedSignal<(animName:String, frameNumber:Int, frameIndex:Int)->Void>
+	{
+		if (_onFrameChange == null)
+			_onFrameChange = new FlxTypedSignal<(animName:String, frameNumber:Int, frameIndex:Int)->Void>();
+		return _onFrameChange;
+	}
+	
 	/**
 	 * Dispatches each time the current animation finishes.
 	 *
 	 * @param   animName  The name of the current animation
 	 * @since 5.9.0
 	 */
-	public final onFinish = new FlxTypedSignal<(animName:String)->Void>();
+	public var onFinish(get, never):FlxTypedSignal<(animName:String)->Void>;
 
+	@:allow(flixel.animation)
+	var _onFinish:FlxTypedSignal<(animName:String)->Void>;
 
+	inline function get_onFinish():FlxTypedSignal<(animName:String)->Void>
+	{
+		if (_onFinish == null)
+			_onFinish = new FlxTypedSignal<(animName:String)->Void>();
+		return _onFinish;
+	}
+
+	/**
+	/**
+	 * Dispatches each time the last frame of an animation finishes.
+	 * 
+	 * @param animName The name of the animation that ended
+	 */
+	public var onFinishEnd(get, never):FlxTypedSignal<(animName:String) -> Void>;
+
+	@:allow(flixel.animation)
+	var _onFinishEnd:FlxTypedSignal<(animName:String) -> Void>;
+
+	inline function get_onFinishEnd():FlxTypedSignal<(animName:String) -> Void>
+	{
+		if (_onFinishEnd == null)
+			_onFinishEnd = new FlxTypedSignal<(animName:String) -> Void>();
+		return _onFinishEnd;
+	}
+
+	/**
+	 * Dispatches each time the current animation is played.
+	 *
+	 * @param   animName     The name of the current animation
+	 * @param   forced       Whether the animation was forced to play
+	 * @param   reversed     Whether the animation was played in reverse
+	 * @param   frame        The current animation's frameIndex in the tile sheet
+	 * @since 5.9.0
+	 */
+	public var onPlay(get, never):FlxTypedSignal<(animName:String, forced:Bool, reversed:Bool, frame:Int) -> Void>;
+
+	@:allow(flixel.animation)
+	var _onPlay:FlxTypedSignal<(animName:String, forced:Bool, reversed:Bool, frame:Int) -> Void>;
+
+	inline function get_onPlay():FlxTypedSignal<(animName:String, forced:Bool, reversed:Bool, frame:Int) -> Void>
+	{
+		if (_onPlay == null)
+			_onPlay = new FlxTypedSignal<(animName:String, forced:Bool, reversed:Bool, frame:Int) -> Void>();
+		return _onPlay;
+	}
+	
+	/**
+	 * Dispatches each time the current animation's loop is complete.
+	 * Works only with looped animations.
+	 * 
+	 * @param   animName  The name of the current animation
+	 * @since 5.9.0
+	 */
+	public var onLoop(get, never):FlxTypedSignal<(animName:String)->Void>;
+
+	@:allow(flixel.animation)
+	var _onLoop:FlxTypedSignal<(animName:String)->Void>;
+
+	inline function get_onLoop():FlxTypedSignal<(animName:String)->Void>
+	{
+		if (_onLoop == null)
+			_onLoop = new FlxTypedSignal<(animName:String)->Void>();
+		return _onLoop;
+	}
+	
 	/**
 	 * How fast or slow time should pass for this animation controller
 	 */
@@ -168,8 +245,17 @@ class FlxAnimationController implements IFlxDestroyable
 
 	public function destroy():Void
 	{
-		FlxDestroyUtil.destroy(onFrameChange);
-		FlxDestroyUtil.destroy(onFinish);
+		FlxDestroyUtil.destroy(_onFrameChange);
+		FlxDestroyUtil.destroy(_onFinish);
+		FlxDestroyUtil.destroy(_onFinishEnd);
+		FlxDestroyUtil.destroy(_onPlay);
+		FlxDestroyUtil.destroy(_onLoop);
+		_onFrameChange = null;
+		_onFinish = null;
+		_onFinishEnd = null;
+		_onPlay = null;
+		_onLoop = null;
+
 		destroyAnimations();
 		_animations = null;
 		callback = null;
@@ -700,8 +786,8 @@ class FlxAnimationController implements IFlxDestroyable
 		{
 			callback(name, number, frameIndex);
 		}
-
-		onFrameChange?.dispatch(name, number, frameIndex);
+		if (_onFrameChange != null)
+			_onFrameChange.dispatch(name, number, frameIndex);
 	}
 
 	@:allow(flixel.animation)
@@ -711,7 +797,32 @@ class FlxAnimationController implements IFlxDestroyable
 		{
 			finishCallback(name);
 		}
-		onFinish?.dispatch(name);
+		if (_onFinish != null)
+			_onFinish.dispatch(name);
+	}
+
+	@:allow(flixel.animation)
+	function firePlayCallback(name:String, forced:Bool, reversed:Bool, frame:Int):Void
+	{
+		if (playCallback != null)
+		{
+			playCallback(name, forced, reversed, frame);
+		}
+
+		if (_onPlay != null)
+			_onPlay.dispatch(name, forced, reversed, frame);
+	}
+
+	@:allow(flixel.animation)
+	function fireLoopCallback(?name:String):Void
+	{
+		if (loopCallback != null)
+		{
+			loopCallback(name);
+		}
+
+		if (_onLoop != null)
+			_onLoop.dispatch(name);
 	}
 
 	function byNamesHelper(addTo:Array<Int>, frameNames:Array<String>):Void
