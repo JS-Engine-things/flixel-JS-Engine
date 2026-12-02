@@ -68,6 +68,22 @@ class FlxAnimationController implements IFlxDestroyable
 	 */
 	@:deprecated('finishCallback is deprecated, use onFinish.add')
 	public var finishCallback:(name:String) -> Void;
+	
+	/**
+	 * If assigned, will be called each time the current animation is played.
+	 *
+	 * playCallback is deprecated, use onPlay.add
+	 */
+	@:deprecated('playCallback is deprecated, use onPlay.add') // 5.9.0, idk actually -ralty cne
+	public var playCallback:(name:String, forced:Bool, reversed:Bool, frame:Int) -> Void;
+
+	/**
+	 * If assigned, will be called each time the current animation loops.
+	 *
+	 * loopCallback is deprecated, use onLoop.add
+	 */
+	@:deprecated('loopCallback is deprecated, use onLoop.add') // 5.9.0, idk actually -ralty cne
+	public var loopCallback:(animName:String) -> Void;
 
 	/**
 	 * Dispatches each time the current animation's frame changes
@@ -259,6 +275,9 @@ class FlxAnimationController implements IFlxDestroyable
 		destroyAnimations();
 		_animations = null;
 		callback = null;
+		finishCallback = null;
+		playCallback = null;
+		loopCallback = null;
 		_sprite = null;
 	}
 

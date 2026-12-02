@@ -1,6 +1,8 @@
 package flixel.animation;
 
 import flixel.FlxG;
+import flixel.util.FlxSignal.FlxTypedSignal;
+import flixel.util.FlxDestroyUtil;
 
 /**
  * Just a helper structure for the `FlxSprite` animation system.
@@ -200,7 +202,7 @@ class FlxAnimation extends FlxBaseAnimation
 		reversed = Reversed;
 		paused = false;
 		_playTicks = FlxG.game.ticks;
-		_frameTimer = 0;
+		_frameTimer = FlxG.elapsed * 0.5;
 		finished = frameDuration == 0;
 
 		var maxFrameIndex:Int = numFrames - 1;
@@ -297,12 +299,12 @@ class FlxAnimation extends FlxBaseAnimation
 			}
 		}
 	
-		var curFrameDuration = getCurrentFrameDuration();
-		if (curFrameDuration == 0 || finished || paused)
+		var curFrameDuration:Float;
+		if (finished || (curFrameDuration = getCurrentFrameDuration()) == 0)
 			return;
 
 		_frameTimer += elapsed * timeScale;
-		while (_frameTimer > curFrameDuration && !finished)
+		while (_frameTimer > curFrameDuration)
 		{
 			_frameTimer -= curFrameDuration;
 			if (reversed)
@@ -329,8 +331,8 @@ class FlxAnimation extends FlxBaseAnimation
 			}
 			
 			// prevents null ref when the sprite is destroyed on finishCallback (#2782)
-			if (finished)
-				break;
+			if (finished || (curFrameDuration = getCurrentFrameDuration()) == 0)
+				return;
 			
 			curFrameDuration = getCurrentFrameDuration();
 		}
