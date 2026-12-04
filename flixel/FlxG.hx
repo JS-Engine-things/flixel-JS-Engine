@@ -48,10 +48,6 @@ import flixel.input.FlxAccelerometer;
 import flixel.input.FlxSwipe;
 #end
 
-#if html5
-import flixel.system.frontEnds.HTML5FrontEnd;
-#end
-
 /**
  * Global helper class for audio, input, the camera system, the debugger and other global properties.
  */
@@ -133,8 +129,6 @@ class FlxG
 
 	/**
 	 * Whether the game is running on a mobile device.
-	 * If on HTML5, it returns `FlxG.html5.onMobile`.
-	 * Otherwise, it checks whether the `mobile` haxedef is defined.
 	 * @since 4.2.0
 	 */
 	public static var onMobile(get, never):Bool;
@@ -252,13 +246,6 @@ class FlxG
 	 * Provides access to the accelerometer data of mobile devices as `x`/`y`/`z` values.
 	 */
 	public static var accelerometer(default, null):FlxAccelerometer;
-	#end
-
-	#if js
-	/**
-	 * Has some HTML5-specific things like browser detection, browser dimensions etc...
-	 */
-	public static var html5(default, null):HTML5FrontEnd = new HTML5FrontEnd();
 	#end
 
 	/**
@@ -752,9 +739,7 @@ class FlxG
 
 	static inline function get_onMobile():Bool
 	{
-		return #if js
-			html5.onMobile
-		#elseif mobile
+		return #if mobile
 			true
 		#else
 			false

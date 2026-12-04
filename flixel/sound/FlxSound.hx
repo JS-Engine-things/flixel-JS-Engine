@@ -21,9 +21,7 @@ import openfl.media.Sound;
 import openfl.media.SoundChannel;
 import openfl.media.SoundTransform;
 import openfl.net.URLRequest;
-#if (openfl >= "8.0.0")
 import openfl.utils.AssetType;
-#end
 
 /**
  * This is the universal flixel sound object, used for streaming, music, and sound effects.
@@ -85,16 +83,6 @@ class FlxSound extends FlxBasic
 	 * Whether or not this sound should be automatically destroyed when you switch states.
 	 */
 	public var persist:Bool;
-	
-	/**
-	 * The ID3 song name. Defaults to null. Currently only works for streamed sounds.
-	 */
-	public var name(default, null):String;
-	
-	/**
-	 * The ID3 artist name. Defaults to null. Currently only works for streamed sounds.
-	 */
-	public var artist(default, null):String;
 	
 	/**
 	 * Stores the average wave amplitude of both stereo channels
@@ -306,8 +294,6 @@ class FlxSound extends FlxBasic
 		exists = false;
 		active = false;
 		_target = null;
-		name = null;
-		artist = null;
 		
 		if (_channel != null)
 		{
@@ -315,12 +301,7 @@ class FlxSound extends FlxBasic
 			_channel.stop();
 			_channel = null;
 		}
-		
-		if (_sound != null)
-		{
-			_sound.removeEventListener(Event.ID3, gotID3);
-			_sound = null;
-		}
+		_sound = null;
 		
 		onComplete = null;
 		
@@ -413,7 +394,6 @@ class FlxSound extends FlxBasic
 				FlxG.log.error('Could not find a Sound asset with an ID of \'$EmbeddedSound\'.');
 		}
 		
-		// NOTE: can't pull ID3 info from embedded sound currently
 		return init(Looped, AutoDestroy, OnComplete);
 	}
 	
@@ -433,7 +413,8 @@ class FlxSound extends FlxBasic
 		cleanup(true);
 		
 		_sound = new Sound();
-		_sound.addEventListener(Event.ID3, gotID3);
+		// Use a weak reference so this can be garbage collected if destroyed before loading.
+		_sound.addEventListener(Event.COMPLETE, loadCallback, false, 0, true);
 		var loadCallback:Event->Void = null;
 		loadCallback = function(e:Event)
 		{
@@ -446,8 +427,6 @@ class FlxSound extends FlxBasic
 					OnLoad();
 			}
 		}
-		// Use a weak reference so this can be garbage collected if destroyed before loading.
-		_sound.addEventListener(Event.COMPLETE, loadCallback, false, 0, true);
 		_sound.load(new URLRequest(SoundURL));
 		
 		return init(Looped, AutoDestroy, OnComplete);
@@ -730,16 +709,6 @@ class FlxSound extends FlxBasic
 			_time = 0;
 			_paused = false;
 		}
-	}
-	
-	/**
-	 * Internal event handler for ID3 info (i.e. fetching the song name).
-	 */
-	function gotID3(_):Void
-	{
-		name = _sound.id3.songName;
-		artist = _sound.id3.artist;
-		_sound.removeEventListener(Event.ID3, gotID3);
 	}
 	
 	#if FLX_SOUND_SYSTEM
