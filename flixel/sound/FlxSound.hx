@@ -413,8 +413,6 @@ class FlxSound extends FlxBasic
 		cleanup(true);
 		
 		_sound = new Sound();
-		// Use a weak reference so this can be garbage collected if destroyed before loading.
-		_sound.addEventListener(Event.COMPLETE, loadCallback, false, 0, true);
 		var loadCallback:Event->Void = null;
 		loadCallback = function(e:Event)
 		{
@@ -427,6 +425,8 @@ class FlxSound extends FlxBasic
 					OnLoad();
 			}
 		}
+		// Use a weak reference so this can be garbage collected if destroyed before loading.
+		_sound.addEventListener(Event.COMPLETE, loadCallback, false, 0, true);
 		_sound.load(new URLRequest(SoundURL));
 		
 		return init(Looped, AutoDestroy, OnComplete);
